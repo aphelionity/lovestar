@@ -62,6 +62,8 @@ if you installed the project (see [install](#install)), you can also just run:
 lovestar
 ```
 
+with a virtual environment, activate it first (`source .venv/bin/activate`); a `pipx` install works from any directory.
+
 ## usage
 
 ### global navigation
@@ -148,13 +150,32 @@ input is read with `curses` in raw mode and `get_wch()`, which is why control ke
 
 ## install
 
-the package is named `lovestar-tui` and provides a `lovestar` command, but it isn’t published anywhere yet. to install from a local checkout:
+the package is named `lovestar-tui` and provides a `lovestar` command, but it isn’t published anywhere yet, so you install it from a local checkout.
+
+on Arch (and other PEP 668 distros), the system Python is externally managed, so a bare `pip install -e .` fails with an `externally-managed-environment` error. pick one of the options below instead.
+
+### for users (pipx)
+
+`pipx` gives the app its own environment and puts `lovestar` on your path without touching system packages:
 
 ```bash
+sudo pacman -S python-pipx
+pipx install .
+```
+
+then run `lovestar` from anywhere. later upgrades are `pipx upgrade lovestar-tui`.
+
+### for development (virtual environment)
+
+an editable install inside a venv picks up source changes immediately:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -e .
 ```
 
-after that, run `lovestar` from any directory.
+run `lovestar` (or `python -m lovestar.main`) while the venv is active, and leave it with `deactivate`.
 
 ## development
 
