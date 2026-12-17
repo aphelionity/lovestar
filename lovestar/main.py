@@ -14,7 +14,7 @@ from .settings import Settings
 from .tools import Tools
 
 APP_NAME = "lovestar"
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 COLOR_ACCENT = 1
 COLOR_SELECTED = 2
