@@ -6,33 +6,47 @@
 
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
-> STATUS: early work in progress (v0.1.2a2). only the home screen and notes module are functional right now.
+rather than being a single-purpose app, lovestar is a set of modules behind one shell: a home screen, a notes module with a built-in editor, and a handful of placeholders waiting for ideas. it works entirely offline, keeps your notes as plain UTF-8 text files on your computer, and uses your terminal’s own colors instead of forcing a theme.
+
+> STATUS: early work in progress (v0.1.2a2). the home screen, notes module, and writer are functional; everything else is a navigation placeholder for now.
 
 ## features
 
-- **home menu** — a simple start screen with module navigation and a rotating tip.
+- **home screen** — an ASCII logo, a “get started” list, and a rotating tip picked from a small collection each time you visit. the layout adapts to narrow terminals.
 - **notes module**
   - browse saved notes (newest first), with title, preview, and last-modified time.
+  - any UTF-8 text file in the notes directory shows up, whatever its extension; hidden files (names starting with `.`) are skipped.
+  - the first non-empty line becomes the title (otherwise it falls back to the filename), and the second non-empty line becomes the preview.
   - create new notes and edit existing notes in a built-in terminal editor.
-  - delete notes from the list (with confirmation).
-- **built-in note editor**
-  - plain-text editing with cursor movement, scrolling, and selection.
-  - save to any path, with a default notes directory for quick saves.
-  - basic syntax highlighting by file extension (`.txt`, `.md`, `.py`, `.rs`, `.lua`, `.c`/`.cpp`/`.h`/`.hpp`, `.json`, `.toml`, `.js`, `.ts`).
-  - undo/redo, copy/cut/paste, and a small command palette.
-- **no third-party dependencies** — uses the Python standard library.
+  - delete notes from the list, with a confirmation step.
+- **built-in editor (the writer)**
+  - plain-text editing with line numbers, a status line, and a visible cursor position.
+  - cursor movement, scrolling, and multi-line selection and editing.
+  - save to any path, with a default notes directory for quick saves; missing parent directories are created automatically.
+  - basic syntax highlighting: keywords, strings, comments, and numbers, plus markdown headings/emphasis and C-style preprocessor lines.
+  - language detection by extension (`.txt`, `.md`/`.markdown`, `.py`, `.rs`, `.lua`, `.c`/`.h`, `.cpp`/`.cc`/`.cxx`/`.hpp`/`.hh`, `.json`, `.toml`, `.js`, `.ts`); anything else is treated as plain text.
+  - undo/redo (up to 200 states), copy/cut/paste with an internal clipboard, a marker-based selection helper, and a small command palette.
+  - handles non-ASCII text, tabs, and wide characters; `~` is expanded in paths.
+- **module shell** — seven numbered modules, keyboard navigation, a sidebar, a titled content panel, and a contextual hint line.
+- **no third-party dependencies** — uses the Python standard library only, and works offline.
 
-planned modules (placeholders for now): *archive, projects, tools, experiments, settings.*
+planned modules (placeholders for now): *archive, projects, tools, experiments, settings.* they are reachable and show a name and one-line description, but no functionality yet.
 
 ## platform support
 
 - **Linux:** supported.
 - **Windows / macOS:** not supported for now. there are no plans to support them at this time, though this may change later.
 
+lovestar relies on `curses` and is developed with Linux terminals in mind; other platforms would need changes to input handling and terminal setup before they’re worth supporting.
+
 ## requirements
 
 - Python 3.10+
-- a terminal with `curses` support (Linux)
+- Linux
+- a terminal with `curses` support and UTF-8 handling
+- at least 58 columns by 18 rows. smaller windows show a size warning with the current and suggested size instead of the interface.
+
+no external packages are needed. if your terminal supports colors, lovestar uses them; otherwise it falls back to attributes such as bold and dim.
 
 ## run
 
@@ -42,22 +56,31 @@ from the project directory:
 python -m lovestar.main
 ```
 
+if you installed the project (see [install](#install)), you can also just run:
+
+```bash
+lovestar
+```
+
 ## usage
 
 ### global navigation
 
 - `up` / `down` or `j` / `k`: move through the module list
+- `home` / `end`: jump to the first / last module
 - `enter` / `space`: open the selected module
-- `1`–`7`: jump to a module
+- `1`–`7`: jump directly to a module (numbers match the sidebar)
 - `h`: go home
 - `q` / `esc` / `ctrl+c`: quit (from the main menu)
 
+when a module is capturing input (the editor, or a delete confirmation), keys go to that module first; global shortcuts wait until you leave it. non-ASCII text is passed to the active module as text, so it can be typed into the editor. `ctrl+c` is delivered to the app instead of killing it.
+
 ### notes
 
-- `up` / `down` or `j` / `k`: move through notes
+- `up` / `down` or `j` / `k`: move through notes; `home` / `end` jump to the first / last
 - `enter`: open the selected note in the editor
 - `n`: create a new note
-- `delete`: delete the selected note (press `y` to confirm)
+- `delete`: delete the selected note (press `y` to confirm, any other key cancels)
 - `h`: go home
 - `q` / `esc`: quit
 
@@ -69,25 +92,34 @@ notes are stored as plain files in:
 
 (`$XDG_DATA_HOME/lovestar/notes` is used if `XDG_DATA_HOME` is set.)
 
-### editor
+the directory is created automatically if it doesn’t exist. files are read as UTF-8 and sorted by modification time, newest first. a note’s title comes from its first non-empty line, with the second non-empty line used as the preview; when a note is empty, the title falls back to the filename. unreadable files are skipped, and names starting with `.` are ignored.
 
-the editor shows the filename and detected language at the top. unsaved changes are marked with `*`.
+### editor (the writer)
 
-- type to edit
+the editor shows the filename and detected language at the top, line numbers in the left gutter, and a status line at the bottom. unsaved changes are marked with `*`.
+
+- type to edit; non-ASCII text works too
 - arrow keys: move cursor
 - `home` / `end`: start/end of line
-- `page up` / `page down`: scroll
+- `page up` / `page down`: scroll (10 lines at a time)
 - `backspace` / `delete`: delete text
 - `tab`: insert 4 spaces
+- `enter`: insert a new line
 - `ctrl+s`: save (if the note is new, you’ll be prompted for a filename/path)
 - `ctrl+q`: quit the editor (asks first if there are unsaved changes)
 - `ctrl+e`: open command palette
 - `ctrl+z`: undo
 - `ctrl+y`: redo
 - `ctrl+a`: select all
-- `ctrl+c` / `Ctrl+X` / `Ctrl+V`: copy / cut / paste
+- `ctrl+c` / `ctrl+x` / `ctrl+v`: copy / cut / paste (internal clipboard — not your system clipboard)
 - `ctrl+o`: set selection marker
 - `ctrl+p`: select from marker to cursor
+
+selection is anchored between two positions, so copying and cutting work across lines, and the marker is handy for selecting a larger block. undo history is capped at 200 states. tabs and wide characters are positioned by screen column, and long lines scroll horizontally.
+
+when saving a new note, entering just a filename saves it in the default notes directory (`~/.local/share/lovestar/notes`). you can also enter a full or relative path to save somewhere else; `~` is expanded and missing parent directories are created.
+
+if you quit with unsaved changes, the editor asks first: `y` discards, `s` saves (and quits), `n` or `esc` cancels.
 
 #### command palette (`ctrl+e`)
 
@@ -100,26 +132,56 @@ type a command, then press `enter` (`esc` to cancel):
 - `x` — cut selection
 - `v` — paste
 
-when saving a new note, entering just a filename saves it in the default notes directory (`~/.local/share/lovestar/notes`). you can also enter a full or relative path to save somewhere else.
+most of these also have direct shortcuts (`ctrl+s`, `ctrl+q`, `ctrl+c`, `ctrl+x`, `ctrl+v`). an unrecognized command just prints a message in the status line.
+
+### placeholders
+
+`archive`, `projects`, `tools`, `experiments`, and `settings` are numbered and openable, but for now they only show a short description and a note that the space is ready for the next part of lovestar. press `h` to return home.
+
+## display and terminal behavior
+
+the shell draws a header with the app name and version, a sidebar of modules, a bordered content panel, and a footer showing the current module plus a context-sensitive hint. below 58x18, it shows a centered size warning instead.
+
+color is optional: cyan marks accents, yellow marks the selected module, and the editor uses magenta keywords, green strings, blue comments, and yellow numbers. without color support, the same information is conveyed with bold and dim attributes.
+
+input is read with `curses` in raw mode and `get_wch()`, which is why control keys reach the app as ordinary keys and non-ASCII text can be typed into the editor. the screen is redrawn after each key.
 
 ## install
 
-install instructions will be added later.
+the package is named `lovestar-tui` and provides a `lovestar` command, but it isn’t published anywhere yet. to install from a local checkout:
+
+```bash
+python -m pip install -e .
+```
+
+after that, run `lovestar` from any directory.
+
+## development
+
+planned work is tracked in [`TODO.md`](TODO.md), including persistent settings, note search and tags, system clipboard support, find and replace, autosave, and filling in the placeholder modules. past changes and release notes are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## project layout
 
 ```text
 lovestar/
-  main.py        # app shell, navigation, rendering
-  home.py        # home screen
-  notes.py       # notes list + note loading
-  editor.py      # text editor
-  archive.py     # placeholder module
-  projects.py    # placeholder module
-  tools.py       # placeholder module
-  experiments.py # placeholder module
-  settings.py    # placeholder module
-  logo.txt       # home screen logo
+  README.md            # this file
+  CHANGELOG.md         # development history and release notes
+  TODO.md              # planned work, grouped by module
+  LICENSE              # MIT license
+  pyproject.toml       # package metadata, Python version, lovestar command
+  .gitignore           # ignores __pycache__/
+  lovestar/
+    __init__.py        # version string (0.1.2a2)
+    main.py            # app shell, navigation, rendering, key handling
+    home.py            # home screen: logo, shortcuts, rotating tips
+    notes.py           # notes list, loading, and delete confirmation
+    editor.py          # the writer: editing, highlighting, commands
+    archive.py         # placeholder module
+    projects.py        # placeholder module
+    tools.py           # placeholder module
+    experiments.py     # placeholder module
+    settings.py        # placeholder module
+    logo.txt           # ASCII logo shown on the home screen
 ```
 
 ## license
