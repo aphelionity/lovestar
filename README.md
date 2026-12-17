@@ -24,10 +24,15 @@ lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. 
 
 planned modules (placeholders for now): *archive, projects, tools, experiments, settings.*
 
+## platform support
+
+- **Linux:** supported.
+- **Windows / macOS:** not supported for now. there are no plans to support them at this time, though this may change later.
+
 ## requirements
 
 - Python 3.10+
-- a terminal with `curses` support (Linux/macOS terminal; Windows typically needs WSL or a curses-compatible Python build)
+- a terminal with `curses` support (Linux)
 
 ## run
 
