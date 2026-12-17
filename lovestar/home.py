@@ -1,9 +1,8 @@
 from __future__ import annotations
 
+import curses
 import random
 import textwrap
-
-import curses
 
 TIPS = [
     "you can use j and k to move through the module list.",
