@@ -4,6 +4,8 @@
 
 ---
 
+<img width="941" height="508" alt="image" src="https://github.com/user-attachments/assets/5f4f8ae6-68cf-45ff-981a-489b9f021064" />
+
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
 rather than being a single-purpose app, lovestar is a set of modules behind one shell: a home screen, a notes module with a built-in editor, and a handful of placeholders waiting for ideas. it works entirely offline, keeps your notes as plain UTF-8 text files on your computer, and uses your terminal’s own colors instead of forcing a theme.
@@ -11,6 +13,8 @@ rather than being a single-purpose app, lovestar is a set of modules behind one 
 > STATUS: early work in progress (v0.1.2a2). the home screen, notes module, and writer are functional; everything else is a navigation placeholder for now.
 
 ## features
+
+<img width="941" height="508" alt="image" src="https://github.com/user-attachments/assets/fbb57b83-391a-4c50-8f8d-735f19205bb7" />
 
 - **home screen** — an ASCII logo, a “get started” list, and a rotating tip picked from a small collection each time you visit. the layout adapts to narrow terminals.
 - **notes module**
