@@ -4,7 +4,7 @@
 
 ---
 
-<img width="941" height="508" alt="image" src="https://github.com/user-attachments/assets/5f4f8ae6-68cf-45ff-981a-489b9f021064" />
+<img width="941" height="508" alt="lovestar home screen" src="https://github.com/user-attachments/assets/5f4f8ae6-68cf-45ff-981a-489b9f021064" />
 
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
@@ -14,7 +14,7 @@ rather than being a single-purpose app, lovestar is a set of modules behind one 
 
 ## features
 
-<img width="941" height="508" alt="image" src="https://github.com/user-attachments/assets/fbb57b83-391a-4c50-8f8d-735f19205bb7" />
+<img width="941" height="508" alt="lovestar text editor, showing syntax highlighting" src="https://github.com/user-attachments/assets/fbb57b83-391a-4c50-8f8d-735f19205bb7" />
 
 - **home screen** — an ASCII logo, a “get started” list, and a rotating tip picked from a small collection each time you visit. the layout adapts to narrow terminals.
 - **notes module**
@@ -148,13 +148,20 @@ most of these also have direct shortcuts (`ctrl+s`, `ctrl+q`, `ctrl+c`, `ctrl+x`
 
 the shell draws a header with the app name and version, a sidebar of modules, a bordered content panel, and a footer showing the current module plus a context-sensitive hint. below 58x18, it shows a centered size warning instead.
 
-color is optional: cyan marks accents, yellow marks the selected module, and the editor uses magenta keywords, green strings, blue comments, and yellow numbers. without color support, the same information is conveyed with bold and dim attributes.
+color is optional: cyan marks accents, the sidebar shows the selected module in reverse video, and yellow highlights the active note or home shortcut. the editor uses magenta keywords, green strings, blue comments, and yellow numbers. without color support, the same information is conveyed with bold, dim, and reverse-video attributes.
 
 input is read with `curses` in raw mode and `get_wch()`, which is why control keys reach the app as ordinary keys and non-ASCII text can be typed into the editor. the screen is redrawn after each key.
 
 ## install
 
 the package is named `lovestar-tui` and provides a `lovestar` command, but it isn’t published anywhere yet, so you install it from a local checkout.
+
+first, clone the repo and enter it:
+
+```bash
+git clone https://github.com/citrinITIS/lovestar.git
+cd lovestar
+```
 
 on Arch (and other PEP 668 distros), the system Python is externally managed, so a bare `pip install -e .` fails with an `externally-managed-environment` error. pick one of the options below instead.
 
@@ -167,7 +174,12 @@ sudo pacman -S python-pipx
 pipx install .
 ```
 
-then run `lovestar` from anywhere. later upgrades are `pipx upgrade lovestar-tui`.
+then run `lovestar` from anywhere. to update later, pull the latest changes and reinstall:
+
+```bash
+git pull
+pipx install --force .
+```
 
 ### for development (virtual environment)
 
