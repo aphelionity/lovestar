@@ -7,7 +7,7 @@ from . import __version__
 from .archive import Archive
 from .experiments import Experiments
 from .home import Home
-from .notes import Notes, NOTES_DIR
+from .notes import NOTES_DIR, Notes
 from .projects import Projects
 from .settings import Settings
 from .tools import Tools

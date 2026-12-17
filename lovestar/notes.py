@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import curses
 import os
 import textwrap
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-
-import curses
 
 from .editor import Editor
 
