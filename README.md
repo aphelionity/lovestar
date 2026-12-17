@@ -4,7 +4,7 @@
 
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
-> STATUS: early work in progress (v0.1.2a1). only the home screen and notes module are functional right now.
+> STATUS: early work in progress (v0.1.2a2). only the home screen and notes module are functional right now.
 
 ## features
 
