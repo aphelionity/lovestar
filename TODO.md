@@ -34,13 +34,13 @@
 
 ## writer
 
-- [ ] improve text editing behavior
-- [ ] implement reliable undo and redo
+- [x] improve text editing behavior
+- [x] implement reliable undo and redo
 - [ ] improve text selection
 - [ ] implement system clipboard integration
 - [ ] add find and replace
-- [ ] add syntax highlighting
-- [ ] add language detection based on file extensions
+- [x] add syntax highlighting
+- [x] add language detection based on file extensions
 - [ ] add basic autocomplete
 - [ ] investigate language server protocol support
 - [ ] add multiple open documents
