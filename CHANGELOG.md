@@ -8,9 +8,12 @@
 
 ### v0.1.2-alpha.2
 
-- fixed various bugs in the notes module
-- made additional improvements to the application
-- continued refining the writer
+- fixed ctrl+c crashing the app and discarding unsaved text
+- added confirmation for deleting notes and quitting with unsaved changes
+- fixed notes without a recognized extension not appearing in the list
+- added non-ascii input to the writer
+- fixed an undo crash and the rendering of tabs and wide characters
+- fixed home screen numbering
 
 ### v0.1.2-alpha.1
 
