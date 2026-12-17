@@ -109,9 +109,9 @@ class Lovestar:
 
         if key in (ord("h"),):
             self.open_module(0)
-        elif key in (curses.KEY_UP, ord("k")):
+        elif key in (curses.KEY_UP, ord("j")):
             self.selected = (self.selected - 1) % len(self.modules)
-        elif key in (curses.KEY_DOWN, ord("j")):
+        elif key in (curses.KEY_DOWN, ord("k")):
             self.selected = (self.selected + 1) % len(self.modules)
         elif key in (curses.KEY_HOME,):
             self.selected = 0
