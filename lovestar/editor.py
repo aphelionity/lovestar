@@ -3,6 +3,7 @@ from __future__ import annotations
 import curses
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -95,6 +96,29 @@ def detect_language(name: str | None) -> str:
     if not name:
         return "text"
     return LANGUAGE_BY_EXT.get(Path(name).suffix.lower(), "text")
+
+
+TAB_SIZE = 4
+
+
+def char_cells(ch: str, column: int) -> str:
+    """what a character looks like on screen when it starts at `column`."""
+    if ch == "\t":
+        return " " * (TAB_SIZE - column % TAB_SIZE)
+    if unicodedata.combining(ch) or not ch.isprintable():
+        return "?"
+    return ch
+
+
+def cell_width(cells: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(c) in ("W", "F") else 1 for c in cells)
+
+
+def display_column(line: str, index: int) -> int:
+    column = 0
+    for ch in line[:index]:
+        column += cell_width(char_cells(ch, column))
+    return column
 
 
 @dataclass
@@ -233,10 +257,12 @@ class Editor:
         if len(self.undo_stack) > 200:
             self.undo_stack.pop(0)
         self.redo_stack.clear()
+        self.clear_selection()
 
     def restore(self, state: tuple[list[str], int, int]) -> None:
         self.lines, self.cursor_row, self.cursor_col = list(state[0]), state[1], state[2]
         self.clamp_cursor()
+        self.clear_selection()
         self.dirty = True
 
     def clamp_cursor(self) -> None:
@@ -398,9 +424,35 @@ class Editor:
 
     def handle_key(self, key: int) -> str | None:
         # returns action: None, "quit", "saved_quit"
+        if self.mode == "confirm_quit":
+            return self._handle_confirm_key(key)
         if self.mode in ("command", "save_as"):
             return self._handle_prompt_key(key)
         return self._handle_edit_key(key)
+
+    def handle_text(self, text: str) -> None:
+        if not text.isprintable():
+            return
+        if self.mode == "edit":
+            self.insert_text(text)
+        elif self.mode in ("command", "save_as"):
+            self._insert_prompt(text)
+
+    def _insert_prompt(self, text: str) -> None:
+        self.prompt = self.prompt[: self.prompt_cursor] + text + self.prompt[self.prompt_cursor :]
+        self.prompt_cursor += len(text)
+
+    def _handle_confirm_key(self, key: int) -> str | None:
+        if key in (ord("y"), ord("Y")):
+            return "quit"
+        if key in (ord("s"), ord("S")):
+            self.mode = "command"
+            self.prompt = "sq"
+            return self._execute_prompt()
+        if key in (ord("n"), ord("N"), 27):
+            self.mode = "edit"
+            self.status = "cancelled"
+        return None
 
     def _handle_prompt_key(self, key: int) -> str | None:
         if key == 27:
@@ -433,9 +485,7 @@ class Editor:
                 self.prompt = self.prompt[: self.prompt_cursor] + self.prompt[self.prompt_cursor + 1 :]
             return None
         if 32 <= key <= 126:
-            ch = chr(key)
-            self.prompt = self.prompt[: self.prompt_cursor] + ch + self.prompt[self.prompt_cursor :]
-            self.prompt_cursor += 1
+            self._insert_prompt(chr(key))
         return None
 
     def _execute_prompt(self) -> str | None:
@@ -484,10 +534,7 @@ class Editor:
                 else:
                     return "quit"
         elif cmd == "q":
-            if self.dirty:
-                # quit without saving as requested
-                return "quit"
-            return "quit"
+            return "quit"  # quit without saving, as requested
         elif cmd == "c":
             text = self.selected_text()
             if text:
@@ -518,7 +565,11 @@ class Editor:
     def _handle_edit_key(self, key: int) -> str | None:
         # ctrl keys
         if key == 17:  # ctrl+q
-            return "quit"
+            if not self.dirty:
+                return "quit"
+            self.mode = "confirm_quit"
+            self.status = "unsaved! y discard  s save  n cancel"
+            return None
         if key == 5:  # ctrl+e
             self.mode = "command"
             self.prompt = ""
@@ -592,7 +643,9 @@ class Editor:
             if self.marker is None:
                 self.status = "no marker set (ctrl+o to set one)"
             else:
-                self.selection_anchor = self.marker
+                row = clamp(self.marker[0], 0, len(self.lines) - 1)
+                col = clamp(self.marker[1], 0, len(self.lines[row]))
+                self.selection_anchor = (row, col)
                 self.status = "selection updated"
             return None
 
@@ -644,10 +697,12 @@ class Editor:
             self.scroll_y = self.cursor_row - visible_rows + 1
         gutter = len(str(len(self.lines))) + 2
         visible_cols = max(1, width - gutter - 1)
-        if self.cursor_col < self.scroll_x:
-            self.scroll_x = self.cursor_col
-        elif self.cursor_col >= self.scroll_x + visible_cols:
-            self.scroll_x = self.cursor_col - visible_cols + 1
+        # scroll_x and cursor_x are screen columns, not string indexes
+        cursor_x = display_column(self.current_line(), self.cursor_col)
+        if cursor_x < self.scroll_x:
+            self.scroll_x = cursor_x
+        elif cursor_x >= self.scroll_x + visible_cols:
+            self.scroll_x = cursor_x - visible_cols + 1
 
         # header
         header = f" {self.title}  [{self.language}] "
@@ -673,22 +728,27 @@ class Editor:
                 pass
             line = self.lines[row]
             spans = highlight_line(line, self.language)
-            x = left + gutter
+            origin = left + gutter - self.scroll_x
             max_x = left + width - 1
-            col = self.scroll_x
-            while col < len(line) and x < max_x:
-                ch = line[col]
-                attr = self._attr_for(col, spans)
-                if self._in_selection(row, col, selection):
-                    attr = curses.A_REVERSE
-                try:
-                    stdscr.addnstr(y, x, ch, 1, attr)
-                except curses.error:
-                    pass
-                x += 1
-                col += 1
+            column = 0
+            for col, ch in enumerate(line):
+                cells = char_cells(ch, column)
+                size = cell_width(cells)
+                x = origin + column
+                if x + size > max_x:
+                    break
+                if column >= self.scroll_x:
+                    attr = self._attr_for(col, spans)
+                    if self._in_selection(row, col, selection):
+                        attr = curses.A_REVERSE
+                    try:
+                        stdscr.addstr(y, x, cells, attr)
+                    except curses.error:
+                        pass
+                column += size
             # show selection on empty line / line end
-            if self._in_selection(row, col, selection) and x < max_x and col == len(line):
+            x = origin + display_column(line, len(line))
+            if self._in_selection(row, len(line), selection) and left + gutter <= x < max_x:
                 try:
                     stdscr.addnstr(y, x, " ", 1, curses.A_REVERSE)
                 except curses.error:
@@ -719,7 +779,7 @@ class Editor:
                 pass
             # place cursor in text area
             cy = top + 1 + (self.cursor_row - self.scroll_y)
-            cx = left + gutter + (self.cursor_col - self.scroll_x)
+            cx = left + gutter + (cursor_x - self.scroll_x)
             if top + 1 <= cy < status_y and left + gutter <= cx < left + width:
                 try:
                     stdscr.move(cy, cx)

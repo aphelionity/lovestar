@@ -27,9 +27,6 @@ class Note:
     body: str
 
 
-NOTE_EXTENSIONS = {".txt", ".md", ".markdown", ".py", ".rs", ".lua", ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".hh", ".json", ".toml", ".js", ".ts"}
-
-
 def load_notes() -> list[Note]:
     try:
         NOTES_DIR.mkdir(parents=True, exist_ok=True)
@@ -37,7 +34,7 @@ def load_notes() -> list[Note]:
             (
                 path
                 for path in NOTES_DIR.iterdir()
-                if path.is_file() and path.suffix.lower() in NOTE_EXTENSIONS
+                if path.is_file() and not path.name.startswith(".")
             ),
             key=lambda path: path.stat().st_mtime,
             reverse=True,
@@ -96,15 +93,22 @@ class Notes:
         self.open_note: Note | None = None
         self.open_text = ""
         self.editor: Editor | None = None
+        self.pending_delete: Note | None = None
 
     @property
     def capturing_input(self) -> bool:
-        return self.editor is not None
+        return self.editor is not None or self.pending_delete is not None
+
+    def handle_text(self, text: str) -> None:
+        if self.editor is not None:
+            self.editor.handle_text(text)
 
     @property
     def footer_hint(self) -> str:
         if self.editor is not None:
             return "ctrl+s save  ctrl+e commands  ctrl+q quit  ctrl+o/p select"
+        if self.pending_delete is not None:
+            return "y delete  any other key cancels"
         return "↑/↓ move  enter edit  n new  del delete  h home  q quit"
 
     def on_enter(self) -> None:
@@ -115,6 +119,7 @@ class Notes:
         self.open_note = None
         self.open_text = ""
         self.editor = None
+        self.pending_delete = None
 
     def handle_key(self, key: int) -> bool:
         if self.editor is not None:
@@ -128,6 +133,16 @@ class Notes:
                     pass
                 self.notes = load_notes()
                 self.status_refresh(saved_path)
+            return True
+        if self.pending_delete is not None:
+            if key in (ord("y"), ord("Y")):
+                try:
+                    self.pending_delete.path.unlink()
+                except OSError:
+                    pass
+                self.notes = load_notes()
+                self.status_refresh()
+            self.pending_delete = None
             return True
         return self._handle_list(key)
 
@@ -156,14 +171,8 @@ class Notes:
             self.selected = 0
         elif key in (curses.KEY_END,) and self.notes:
             self.selected = len(self.notes) - 1
-        elif key in (curses.KEY_DC,) and self.notes:
-            note = self.notes[self.selected]
-            try:
-                note.path.unlink()
-            except OSError:
-                pass
-            self.notes = load_notes()
-            self.status_refresh()
+        elif key == curses.KEY_DC and self.notes:
+            self.pending_delete = self.notes[self.selected]
         elif key in (curses.KEY_ENTER, 10, 13, ord(" ")) and self.notes:
             note = self.notes[self.selected]
             try:
@@ -195,13 +204,17 @@ class Notes:
         app = self.app
         count = len(self.notes)
         label = "one note" if count == 1 else f"{count} notes"
-        app.put(4, x, label, curses.A_DIM)
+        if self.pending_delete is not None:
+            label = f"delete {self.pending_delete.path.name}? (y/n)"
+            app.put(4, x, label[:content_width], app.style(app.COLOR_SELECTED, curses.A_BOLD))
+        else:
+            app.put(4, x, label, curses.A_DIM)
 
         if not self.notes:
             app.put(6, x, "no notes yet.", app.style(app.COLOR_ACCENT, curses.A_BOLD))
             app.put(8, x, "press n to create a note.", curses.A_DIM)
             app.put(9, x, f"notes live in {NOTES_DIR}", curses.A_DIM)
-            app.put(10, x, "(showing .txt/.md/.py/.rs/.lua/.c/.json/.toml and more)", curses.A_DIM)
+            app.put(10, x, "(any utf-8 text file in there shows up)", curses.A_DIM)
             return
 
         rows = max(1, height - 8)  # y = 5 .. height - 4

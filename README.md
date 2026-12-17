@@ -4,7 +4,7 @@
 
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
-> STATUS: early work in progress (v0.1.2). only the home screen and notes module are functional right now.
+> STATUS: early work in progress (v0.1.2a1). only the home screen and notes module are functional right now.
 
 ## features
 
@@ -12,7 +12,7 @@ lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. 
 - **notes module**
   - browse saved notes (newest first), with title, preview, and last-modified time.
   - create new notes and edit existing notes in a built-in terminal editor.
-  - delete notes from the list.
+  - delete notes from the list (with confirmation).
 - **built-in note editor**
   - plain-text editing with cursor movement, scrolling, and selection.
   - save to any path, with a default notes directory for quick saves.
@@ -43,14 +43,14 @@ python -m lovestar.main
 - `enter` / `space`: open the selected module
 - `1`–`7`: jump to a module
 - `h`: go home
-- `q` / `esc`: quit (from the main menu)
+- `q` / `esc` / `ctrl+c`: quit (from the main menu)
 
 ### notes
 
 - `up` / `down` or `j` / `k`: move through notes
 - `enter`: open the selected note in the editor
 - `n`: create a new note
-- `delete`: delete the selected note
+- `delete`: delete the selected note (press `y` to confirm)
 - `h`: go home
 - `q` / `esc`: quit
 
@@ -73,7 +73,7 @@ the editor shows the filename and detected language at the top. unsaved changes 
 - `backspace` / `delete`: delete text
 - `tab`: insert 4 spaces
 - `ctrl+s`: save (if the note is new, you’ll be prompted for a filename/path)
-- `ctrl+q`: quit the editor
+- `ctrl+q`: quit the editor (asks first if there are unsaved changes)
 - `ctrl+e`: open command palette
 - `ctrl+z`: undo
 - `ctrl+y`: redo

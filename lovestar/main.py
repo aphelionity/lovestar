@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import curses
-import sys
-import termios
 from pathlib import Path
 
+from . import __version__
 from .archive import Archive
 from .experiments import Experiments
 from .home import Home
@@ -14,7 +13,7 @@ from .settings import Settings
 from .tools import Tools
 
 APP_NAME = "lovestar"
-VERSION = "0.1.2"
+VERSION = __version__
 
 COLOR_ACCENT = 1
 COLOR_SELECTED = 2
@@ -73,46 +72,26 @@ class Lovestar:
         except curses.error:
             self.has_colors = False
 
-        with self._suspend_flow_control():
-            while self.running:
-                self.draw()
-                key = self.screen.getch()
-                self.handle_key(key)
+        # raw mode delivers ctrl+c/z/s/q to the app as ordinary keys
+        curses.raw()
+        while self.running:
+            self.draw()
+            self.read_key()
 
-    @staticmethod
-    def _suspend_flow_control():
-        # Disable terminal XON/XOFF so Ctrl+S/Ctrl+Q reach the app instead of
-        # freezing/unfreezing terminal output.
-        class _FlowControlGuard:
-            def __init__(self) -> None:
-                self.fd = None
-                self.original = None
-
-            def __enter__(self):
-                try:
-                    if not sys.stdin.isatty():
-                        return self
-                    self.fd = sys.stdin.fileno()
-                    self.original = termios.tcgetattr(self.fd)
-                    attrs = termios.tcgetattr(self.fd)
-                    attrs[0] &= ~(termios.IXON | termios.IXOFF | termios.IXANY)
-                    attrs[6][termios.VSTART] = 0
-                    attrs[6][termios.VSTOP] = 0
-                    termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
-                except (OSError, termios.error, AttributeError):
-                    self.fd = None
-                    self.original = None
-                return self
-
-            def __exit__(self, exc_type, exc, tb):
-                if self.fd is not None and self.original is not None:
-                    try:
-                        termios.tcsetattr(self.fd, termios.TCSANOW, self.original)
-                    except (OSError, termios.error):
-                        pass
-                return False
-
-        return _FlowControlGuard()
+    def read_key(self) -> None:
+        try:
+            key = self.screen.get_wch()
+        except curses.error:
+            return
+        if isinstance(key, str):
+            if ord(key) > 127:
+                # non-ascii text stays a string, so it can't collide with KEY_* codes
+                module = self.modules[self.current_index]
+                if getattr(module, "capturing_input", False):
+                    module.handle_text(key)
+                return
+            key = ord(key)
+        self.handle_key(key)
 
     def handle_key(self, key: int) -> None:
         module = self.modules[self.current_index]
@@ -121,7 +100,7 @@ class Lovestar:
             module.handle_key(key)
             return
 
-        if key in (ord("q"), 27):
+        if key in (ord("q"), 27, 3):  # q, esc, ctrl+c
             self.running = False
             return
 
@@ -168,7 +147,7 @@ class Lovestar:
         self.draw_sidebar(height)
         self.draw_footer(height, width)
         self.draw_content(height, width)
-        self._set_cursor(getattr(self.modules[self.current_index], "capturing_input", False))
+        self._set_cursor(getattr(self.modules[self.current_index], "editor", None) is not None)
         self.screen.refresh()
 
     def draw_header(self, width: int) -> None:

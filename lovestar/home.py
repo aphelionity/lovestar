@@ -16,7 +16,6 @@ TIPS = [
     "not every feature needs to be productive. that's what experiments are for.",
     "press q to leave lovestar. your saved notes will still be there.",
     "lovestar is designed to work offline.",
-    "you can change the notes directory in settings.",
     "small steps still count as progress.",
     "the star is optional. the love is not. *",
     "there's no rush to fill every module.",
@@ -75,8 +74,8 @@ class Home:
             for index, (name, description) in enumerate(shortcuts[:count]):
                 if narrow:
                     description = brief[name]
-                label = f"  {index + 1}. {name:<10} {description}"
-                if index == app.selected:
+                label = f"  {index + 2}. {name:<10} {description}"
+                if index + 1 == app.selected:
                     label = "›" + label[1:]
                     attr = app.style(app.COLOR_SELECTED, curses.A_BOLD)
                 else:
