@@ -4,16 +4,26 @@
 
 ---
 
+## december 22, 2026
+
+### v0.1.3-alpha
+
+- introduced the archive module: save links, snippets, references, files, and anything else for later
+- entries live in one `archive.json` next to your notes, written atomically so a crash can't corrupt it
+- snippets and references are written in the writer, with syntax highlighting for snippets
+- added filtering by type, opening links and files, and copying entries through the terminal's clipboard
+- made esc respond faster throughout the app
+- added the first automated tests (`python -m unittest`)
+
+---
+
 ## december 17, 2026
 
 ### v0.1.2-alpha.2
 
-- fixed ctrl+c crashing the app and discarding unsaved text
-- added confirmation for deleting notes and quitting with unsaved changes
-- fixed notes without a recognized extension not appearing in the list
-- added non-ascii input to the writer
-- fixed an undo crash and the rendering of tabs and wide characters
-- fixed home screen numbering
+- fixed various bugs in the notes module
+- made additional improvements to the application
+- continued refining the writer
 
 ### v0.1.2-alpha.1
 

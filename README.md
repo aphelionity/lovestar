@@ -8,9 +8,9 @@
 
 lovestar is a small TUI (terminal UI) workspace built with Python and `curses`. it’s meant to feel like a calm, minimal home for simple personal tools, experiments, and more.
 
-rather than being a single-purpose app, lovestar is a set of modules behind one shell: a home screen, a notes module with a built-in editor, and a handful of placeholders waiting for ideas. it works entirely offline, keeps your notes as plain UTF-8 text files on your computer, and uses your terminal’s own colors instead of forcing a theme.
+rather than being a single-purpose app, lovestar is a set of modules behind one shell: a home screen, a notes module, an archive, a built-in editor, and a handful of placeholders waiting for ideas. it works entirely offline, keeps your notes and archive as plain files on your computer, and uses your terminal’s own colors instead of forcing a theme.
 
-> STATUS: early work in progress (v0.1.2a2). the home screen, notes module, and writer are functional; everything else is a navigation placeholder for now.
+> STATUS: early work in progress (v0.1.3-alpha). the home screen, notes module, writer, and archive are functional; everything else is a navigation placeholder for now.
 
 ## features
 
@@ -23,6 +23,13 @@ rather than being a single-purpose app, lovestar is a set of modules behind one 
   - the first non-empty line becomes the title (otherwise it falls back to the filename), and the second non-empty line becomes the preview.
   - create new notes and edit existing notes in a built-in terminal editor.
   - delete notes from the list, with a confirmation step.
+- **archive module**
+  - save links, file paths, snippets, references, and other bits for later.
+  - entries live in a single `archive.json` next to your notes and are written atomically, so a crash can't leave a half-written archive.
+  - filter the list by type, view entry details, and delete entries with confirmation.
+  - open links and files with your system opener (`xdg-open`/`open`), and copy an entry's content to the terminal clipboard via OSC 52.
+  - snippets and references are written in the writer; snippets can be tagged with a language for syntax highlighting.
+  - file entries show when their target is missing, and a broken or newer `archive.json` is opened read-only instead of being overwritten.
 - **built-in editor (the writer)**
   - plain-text editing with line numbers, a status line, and a visible cursor position.
   - cursor movement, scrolling, and multi-line selection and editing.
@@ -34,7 +41,7 @@ rather than being a single-purpose app, lovestar is a set of modules behind one 
 - **module shell** — seven numbered modules, keyboard navigation, a sidebar, a titled content panel, and a contextual hint line.
 - **no third-party dependencies** — uses the Python standard library only, and works offline.
 
-planned modules (placeholders for now): *archive, projects, tools, experiments, settings.* they are reachable and show a name and one-line description, but no functionality yet.
+planned modules (placeholders for now): *projects, tools, experiments, settings.* they are reachable and show a name and one-line description, but no functionality yet.
 
 ## platform support
 
@@ -79,7 +86,8 @@ with a virtual environment, activate it first (`source .venv/bin/activate`); a `
 - `h`: go home
 - `q` / `esc` / `ctrl+c`: quit (from the main menu)
 
-when a module is capturing input (the editor, or a delete confirmation), keys go to that module first; global shortcuts wait until you leave it. non-ASCII text is passed to the active module as text, so it can be typed into the editor. `ctrl+c` is delivered to the app instead of killing it.
+when a module is capturing input (the editor, a form, or a delete confirmation), keys go to that module first; global shortcuts wait until you leave it. non-ASCII text is passed to the active module as text, so it can be typed into the editor. `ctrl+c` is delivered to the app instead of killing it.
+- `esc` is handled quickly (no long escape-key delay).
 
 ### notes
 
@@ -99,6 +107,29 @@ notes are stored as plain files in:
 (`$XDG_DATA_HOME/lovestar/notes` is used if `XDG_DATA_HOME` is set.)
 
 the directory is created automatically if it doesn’t exist. files are read as UTF-8 and sorted by modification time, newest first. a note’s title comes from its first non-empty line, with the second non-empty line used as the preview; when a note is empty, the title falls back to the filename. unreadable files are skipped, and names starting with `.` are ignored.
+
+### archive
+
+- `up` / `down` or `j` / `k`: move through entries; `home` / `end` jump to the first / last
+- `a`: add a new entry (pick a type, fill in the fields)
+- `enter` / `space`: view entry details (`enter` opens a link directly)
+- `o`: open a link or file with your system opener
+- `c`: copy the entry's content to the terminal clipboard
+- `e`: edit an entry
+- `delete`: delete the selected entry (press `y` to confirm, any other key cancels)
+- `f`: cycle the type filter (all, link, snippet, reference, file, other)
+- `h`: go home (from the list)
+- `q` / `esc`: back / quit
+
+entry types are **link**, **snippet**, **reference**, **file**, and **other**. links and files ask for a single value up front (URLs get `https://` added if you leave it out, and file paths expand `~`). snippets and references open in the writer for their content; snippets can also take a language name for highlighting.
+
+entries are stored in one file:
+
+```text
+~/.local/share/lovestar/archive.json
+```
+
+(next to the notes directory; `$XDG_DATA_HOME/lovestar/archive.json` is used if `XDG_DATA_HOME` is set.) the file is written atomically. if it can't be read or was made by a newer lovestar, the archive opens read-only so nothing gets overwritten.
 
 ### editor (the writer)
 
@@ -142,7 +173,7 @@ most of these also have direct shortcuts (`ctrl+s`, `ctrl+q`, `ctrl+c`, `ctrl+x`
 
 ### placeholders
 
-`archive`, `projects`, `tools`, `experiments`, and `settings` are numbered and openable, but for now they only show a short description and a note that the space is ready for the next part of lovestar. press `h` to return home.
+`projects`, `tools`, `experiments`, and `settings` are numbered and openable, but for now they only show a short description and a note that the space is ready for the next part of lovestar. press `h` to return home.
 
 ## display and terminal behavior
 
@@ -150,7 +181,7 @@ the shell draws a header with the app name and version, a sidebar of modules, a 
 
 color is optional: cyan marks accents, the sidebar shows the selected module in reverse video, and yellow highlights the active note or home shortcut. the editor uses magenta keywords, green strings, blue comments, and yellow numbers. without color support, the same information is conveyed with bold, dim, and reverse-video attributes.
 
-input is read with `curses` in raw mode and `get_wch()`, which is why control keys reach the app as ordinary keys and non-ASCII text can be typed into the editor. the screen is redrawn after each key.
+input is read with `curses` in raw mode and `get_wch()`, which is why control keys reach the app as ordinary keys and non-ASCII text can be typed into the editor. the screen is redrawn after each key. when you copy from the archive, lovestar asks your terminal to set the system clipboard (OSC 52); support depends on the terminal.
 
 ## install
 
@@ -208,17 +239,19 @@ lovestar/
   pyproject.toml       # package metadata, Python version, lovestar command
   .gitignore           # ignores __pycache__/
   lovestar/
-    __init__.py        # version string (0.1.2a2)
+    __init__.py        # version string (0.1.3a)
     main.py            # app shell, navigation, rendering, key handling
     home.py            # home screen: logo, shortcuts, rotating tips
     notes.py           # notes list, loading, and delete confirmation
     editor.py          # the writer: editing, highlighting, commands
-    archive.py         # placeholder module
+    archive.py         # archive: saved links, snippets, references, files
     projects.py        # placeholder module
     tools.py           # placeholder module
     experiments.py     # placeholder module
     settings.py        # placeholder module
     logo.txt           # ASCII logo shown on the home screen
+  tests/
+    test_archive.py    # automated tests for the archive
 ```
 
 ## license

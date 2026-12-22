@@ -61,6 +61,10 @@ class Lovestar:
         ]
 
     def run(self) -> None:
+        try:
+            curses.set_escdelay(25)  # esc shouldn't lag by a second
+        except (AttributeError, curses.error):
+            pass
         curses.curs_set(0)
         self.screen.keypad(True)
         try:
@@ -147,7 +151,9 @@ class Lovestar:
         self.draw_sidebar(height)
         self.draw_footer(height, width)
         self.draw_content(height, width)
-        self._set_cursor(getattr(self.modules[self.current_index], "editor", None) is not None)
+        module = self.modules[self.current_index]
+        wants_cursor = getattr(module, "shows_cursor", getattr(module, "editor", None) is not None)
+        self._set_cursor(wants_cursor)
         self.screen.refresh()
 
     def draw_header(self, width: int) -> None:

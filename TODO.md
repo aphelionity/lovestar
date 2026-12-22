@@ -47,10 +47,11 @@
 
 ## archive
 
-- [ ] implement link saving
-- [ ] support saving text snippets
-- [ ] add categories and tags
-- [ ] implement searching and filtering
+- [x] implement link saving
+- [x] support saving text snippets
+- [x] add categories and tags
+- [ ] implement searching and filtering (filtering by type works; text and tag search don't yet)
+- [ ] add system clipboard fallback for terminals without osc 52 support
 
 ## projects
 
